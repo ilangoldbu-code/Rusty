@@ -1,0 +1,41 @@
+name: Dev check (fork only)
+
+on:
+  push:
+    branches: ["dev/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Native development dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config build-essential libasound2-dev libjack-jackd2-dev \
+            libpulse-dev libxkbcommon-dev libwayland-dev libx11-dev \
+            libxi-dev libxcursor-dev libxrandr-dev libxinerama-dev libgl1-mesa-dev \
+            xvfb xauth xfonts-base libmp3lame-dev liblilv-dev lv2-dev
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.97.0
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Formatting
+        run: cargo fmt --all -- --check
+      - name: Strict Clippy (daw-ui and what it needs)
+        run: cargo clippy -p daw-ui --all-targets --locked -- -D warnings
+      - name: Warp marker and tempo tests
+        if: always()
+        env:
+          RUSTY_REQUIRE_X11_TEST: "1"
+          RUSTY_EDITOR_TEST_USE_DISPLAY: "1"
+        run: |
+          xvfb-run -a -e /dev/stderr cargo test -p daw-ui --locked warp_marker_tests -- --nocapture --test-threads=1
+          cargo test -p daw-engine --locked --lib tempo
+          cargo test -p daw-core --locked warp
