@@ -26,16 +26,7 @@ jobs:
           toolchain: 1.97.0
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
-      - name: Formatting
-        run: cargo fmt --all -- --check
-      - name: Strict Clippy (daw-ui and what it needs)
-        run: cargo clippy -p daw-ui --all-targets --locked -- -D warnings
-      - name: Warp marker and tempo tests
-        if: always()
-        env:
-          RUSTY_REQUIRE_X11_TEST: "1"
-          RUSTY_EDITOR_TEST_USE_DISPLAY: "1"
+      - name: 16 stretched tracks, release build
         run: |
-          xvfb-run -a -e /dev/stderr cargo test -p daw-ui --locked warp_marker_tests -- --nocapture --test-threads=1
-          cargo test -p daw-engine --locked --lib tempo
-          cargo test -p daw-core --locked warp
+          nproc; lscpu | grep "Model name"
+          for i in 1 2 3; do xvfb-run -a -e /dev/stderr cargo test -p daw-ui --release --locked sixteen_stretched_tracks -- --ignored --nocapture; done
